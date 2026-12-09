@@ -1,177 +1,313 @@
-"use client"
-import { Code2, Menu, Moon, Sun, XIcon } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react'
-import { Button } from './ui/button';
-import Link from 'next/link';
-import { useTheme } from 'next-themes';
-import { usePathname } from 'next/navigation';
-import { resume_link } from "@/data.json"
-import ThemeBasedImage from './theme-based-image';
+"use client";
 
-const Navbar = () => {
-  const { resolvedTheme, theme, setTheme } = useTheme();
-  const pathName = usePathname();
+import { ArrowUpRight, Code2, Hash, Menu, Moon, Sun, X } from "lucide-react";
+import Link from "next/link";
+import { useTheme } from "next-themes";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { resume_link } from "@/data.json";
+
+const ROUTE_LINKS = [
+  { href: "/", label: "Index" },
+  { href: "/projects", label: "Projects" },
+];
+
+const SECTION_LINKS = [
+  { href: "/#work-experience", label: "Experience" },
+  { href: "/#contact", label: "Contact" },
+];
+
+export default function Navbar() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
 
-
-  // disable scroll when full navbar open
-  useEffect(() => {
-    const html = document.documentElement;
-
-    if (isMobileMenuOpen)
-      html.classList.add('overflow-hidden');
-    else
-      html.classList.remove('overflow-hidden');
-
-    return () => html.classList.remove('overflow-hidden');
-
-  }, [isMobileMenuOpen])
-
-  // navbar hide on scroll down and show on scroll up
-  // useEffect(() => {
-  //   let lastScrollY = window.scrollY;
-
-  //   const controlScroll = () => {
-  //     let currentScrollY = window.scrollY;
-
-  //     if (currentScrollY > lastScrollY && currentScrollY > 100)
-  //       setIsVisible(false);
-  //     else
-  //       setIsVisible(true);
-
-  //     lastScrollY = currentScrollY;
-  //   }
-
-  //   window.addEventListener("scroll", controlScroll)
-
-  //   // effect cleanup, on unmount remove listener
-  //   return (() => window.removeEventListener("scroll", controlScroll))
-
-  // }, [])
-
-  // on route change close navbar 
-  useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [pathName])
-
-  // open full navbar
-  const openFullNavbar = () => setIsMobileMenuOpen(true);
-
-  // close full navbar
-  const closeFullNavbar = () => setIsMobileMenuOpen(false);
-
-  // if component not mounted return null to prevent hydration issue
   useEffect(() => {
     setMounted(true);
-  }, [])
-  if (!mounted) return null;
+  }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    if (mobileOpen) {
+      html.classList.add("overflow-hidden");
+    } else {
+      html.classList.remove("overflow-hidden");
+    }
+    return () => html.classList.remove("overflow-hidden");
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && mobileOpen) {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    let rafId = null;
+    const updateScroll = () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setScrolled(scrollTop > 20);
+      setScrollProgress(docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0);
+      rafId = null;
+    };
+
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateScroll);
+      }
+    };
+
+    updateScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  const toggleTheme = () => {
+    setTheme(resolvedTheme === "dark" ? "light" : "dark");
+  };
 
   return (
     <>
-      {/* short nav */}
-      <nav className={`w-full top-0 z-20 lg:hidden ${isMobileMenuOpen ? "hidden" : ""}fixed transition-transform duration-300 border-b bg-secondary text-primary py-2`}>
+      <header
+        className={`sticky top-0 z-40 w-full transition-colors duration-200 border-b ${
+          scrolled
+            ? "bg-background/90 backdrop-blur-md border-border"
+            : "bg-background/70 backdrop-blur-sm border-transparent"
+        }`}
+      >
+        <div className="container-editorial flex h-16 items-center justify-between gap-4">
+          {/* Brand */}
+          <Link
+            href="/"
+            className="group inline-flex items-center gap-2.5 text-foreground min-h-11 px-1"
+          >
+            <span className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-surface-elevated transition-colors group-hover:border-volt group-hover:text-volt">
+              <Code2 className="size-4" aria-hidden="true" />
+            </span>
+            <span className="font-heading text-lg font-bold tracking-tight">
+              pasppy
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+              <span
+                className="size-1.5 rounded-full bg-volt animate-pulse-dot"
+                aria-hidden="true"
+              />
+              Open to work
+            </span>
+          </Link>
 
-        <div className='container'>
-          <div className='flex justify-between items-center'>
+          {/* Desktop Navigation: Routes separated from Page Sections */}
+          <div className="hidden md:flex items-center gap-4">
+            <nav aria-label="Pages" className="flex items-center gap-1">
+              {ROUTE_LINKS.map((item) => {
+                const isActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`relative px-3.5 py-2 text-sm font-medium transition-colors rounded-md min-h-10 inline-flex items-center ${
+                      isActive
+                        ? "text-foreground bg-surface-elevated"
+                        : "text-muted-foreground hover:text-foreground hover:bg-surface/70"
+                    }`}
+                  >
+                    {isActive && (
+                      <span
+                        className="mr-2 size-1.5 rounded-full bg-volt"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
 
-            {/* logo */}
-            <Link
-              href='/'
-              className='flex gap-2 items-center'>
-              <Code2 size={28} />
-              <h3 className='font-semibold'>pasppy</h3>
-            </Link>
+            <span className="h-4 w-px bg-border" aria-hidden="true" />
 
-            {/* links */}
-            <div className=' flex gap-3 items-center'>
-              <Menu className='sm:hidden' size={24} onClick={openFullNavbar} />
-              {/* menu items */}
-              <div className='max-sm:hidden flex gap-6 '>
-                <Link href={"/projects"}><p className='font-light'>Projects</p></Link>
-                {/* <Link href={"/blogs"} > <p className='font-light'>Blogs </p> </Link> */}
-                <Link href={"/#contact"} > <p className='font-light'>Contact</p> </Link>
-              </div>
+            <nav aria-label="On this page" className="flex items-center gap-1">
+              {SECTION_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 font-mono text-xs text-muted-foreground transition-colors rounded-md hover:text-volt min-h-9"
+                >
+                  <Hash className="size-3 text-muted-foreground/70" aria-hidden="true" />
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
 
-              <Button variant="ghost" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-                {resolvedTheme === "dark" ? <Moon className='size-5' /> : <Sun className='size-5' />}
-              </Button>
+          {/* Actions */}
+          <div className="flex items-center gap-2">
+            <a
+              href={resume_link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-elevated px-3.5 py-2 text-xs font-mono uppercase tracking-wider text-foreground transition-colors hover:border-volt hover:text-volt min-h-10"
+            >
+              Resume
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </a>
 
-            </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                mounted
+                  ? `Switch to ${resolvedTheme === "dark" ? "light" : "dark"} theme`
+                  : "Toggle color theme"
+              }
+              className="inline-flex size-10 items-center justify-center rounded-md border border-border bg-surface-elevated text-foreground transition-colors hover:border-volt hover:text-volt cursor-pointer"
+            >
+              {mounted ? (
+                resolvedTheme === "dark" ? (
+                  <Sun className="size-4" aria-hidden="true" />
+                ) : (
+                  <Moon className="size-4" aria-hidden="true" />
+                )
+              ) : (
+                <span className="size-4" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav-drawer"
+              aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+              className="md:hidden inline-flex size-10 items-center justify-center rounded-md border border-border bg-surface-elevated text-foreground transition-colors hover:border-volt cursor-pointer"
+            >
+              {mobileOpen ? (
+                <X className="size-5" aria-hidden="true" />
+              ) : (
+                <Menu className="size-5" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
-      </nav>
 
-      {/* full nav */}
-      <nav className={`overflow-y-auto w-full top-0 z-10 md:hidden ${isMobileMenuOpen ? "translate-y-0" : "-translate-y-full"} fixed transition-transform duration-300 bg-secondary text-primary`}>
-        <div className='container'>
-
-          <div className='h-[calc(100dvh-2rem)] flex flex-col mt-8 gap-24 items-center'>
-            {/* logo */}
-            <div className='relative flex gap-2 items-center'>
-              <Code2 size={28} />
-              <h2 className='font-semibold'>pasppy</h2>
-
-              <XIcon className='h-8 w-8 cursor-pointer absolute -right-25' onClick={closeFullNavbar} />
-            </div>
-
-            {/* links */}
-            <div className='flex flex-col divide-y gap-6'>
-
-              <div className='flex flex-col pb-6 gap-2 items-center'>
-                <Link
-                  href={"/"}
-                >
-                  <h3 className={` font-light text-primary/70  px-3 py-1 ${pathName === "/" ? 'active-menu' : ""}`}>Home</h3>
-                </Link>
-
-                <Link
-                  href={"/projects"}
-                >
-                  <h3 className={` font-light text-primary/70 px-3 py-1 ${pathName === "/projects" ? 'active-menu' : ""}`}>Projects </h3>
-                </Link>
-                {/* <Link
-                  href={"/blogs"}
-                >
-                  <h3 className={` font-light text-primary/70 px-3 py-1  ${pathName === "/blogs" ? 'active-menu' : ""}`}>Blogs </h3>
-                </Link> */}
-              </div>
-              <div className='flex flex-col gap-3 items-center'>
-                <a
-                  href={resume_link}
-                  target='_blank'
-                  onClick={closeFullNavbar}
-                >
-                  <h3 className='font-light'>My resume</h3>
-                </a>
-                <Link
-                  href={"/#work-experience"}
-                  onClick={closeFullNavbar} > <h3 className='font-light'>View my work </h3> </Link>
-                <Link
-                  href={"/#contact"}
-                  onClick={closeFullNavbar}
-                >
-                  <h3 className='font-light'>Contact me </h3>
-                </Link>
-              </div>
-            </div>
-
-            {/* socials */}
-            <div className=' flex gap-4'>
-              <a href="https://github.com/pasppy" target='_blank' onClick={closeFullNavbar}>
-                <ThemeBasedImage dark={"/github-dark.svg"} light={"/github-light.svg"} classes={"h-11 w-11"} />
-              </a>
-              <a href="https://www.linkedin.com/in/nayedul-alam-26b4a6205/" target='_blank' onClick={closeFullNavbar}>
-                <ThemeBasedImage dark={"/linkedin-dark.svg"} light={"/linkedin-light.svg"} classes={"h-12 w-12"} />
-
-              </a>
-            </div>
-
-          </div>
+        {/* Scroll progress hairline */}
+        <div
+          aria-hidden="true"
+          className="h-[2px] w-full bg-transparent overflow-hidden"
+        >
+          <div
+            className="h-full bg-volt origin-left transition-transform duration-75"
+            style={{ transform: `scaleX(${scrollProgress})` }}
+          />
         </div>
-      </nav >
+      </header>
+
+      {/* Mobile Navigation Drawer */}
+      <div
+        id="mobile-nav-drawer"
+        aria-hidden={!mobileOpen}
+        className={`fixed inset-0 top-16 z-30 md:hidden bg-background/98 backdrop-blur-lg transition-all duration-300 ${
+          mobileOpen
+            ? "opacity-100 pointer-events-auto translate-y-0"
+            : "opacity-0 pointer-events-none -translate-y-3"
+        }`}
+      >
+        <nav
+          aria-label="Mobile"
+          className="container-editorial flex flex-col justify-between h-full py-8 overflow-y-auto"
+        >
+          <div className="space-y-8">
+            {/* Pages Group */}
+            <div className="space-y-2">
+              <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+                Pages
+              </p>
+              <div className="flex flex-col divide-y divide-border border-y border-border">
+                {ROUTE_LINKS.map((item, index) => {
+                  const isActive = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className="group flex items-center justify-between py-4 text-2xl font-heading font-semibold text-foreground transition-colors hover:text-volt"
+                    >
+                      <span className="flex items-center gap-3">
+                        <span className="font-mono text-xs text-muted-foreground">
+                          0{index + 1}
+                        </span>
+                        <span className={isActive ? "text-volt" : ""}>
+                          {item.label}
+                        </span>
+                      </span>
+                      <ArrowUpRight
+                        className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-volt"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Sections Group */}
+            <div className="space-y-2">
+              <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+                On Index Page
+              </p>
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                {SECTION_LINKS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-elevated px-4 py-2.5 font-mono text-xs text-foreground transition-colors hover:border-volt hover:text-volt min-h-10"
+                  >
+                    <Hash className="size-3.5 text-volt" aria-hidden="true" />
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-8 border-t border-border flex flex-col gap-4">
+            <a
+              href={resume_link}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-volt text-volt-foreground px-5 py-3.5 text-sm font-semibold min-h-11"
+            >
+              View Resume
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </a>
+            <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
+              <span>Nayedul Alam · India</span>
+              <a
+                href="mailto:nayedul05@gmail.com"
+                className="underline underline-offset-4 hover:text-foreground"
+              >
+                nayedul05@gmail.com
+              </a>
+            </div>
+          </div>
+        </nav>
+      </div>
     </>
-  )
+  );
 }
-
-export default Navbar

@@ -1,66 +1,56 @@
-
-import { Geist, Geist_Mono, Poppins } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/navbar";
 import { ThemeProvider } from "next-themes";
-import Sidebar from "@/components/sidebar";
 import Footer from "@/components/footer";
+
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ['100', '200', '300', '400', '500', '600', '700', '800']
+  display: "swap",
 });
 
 export const metadata = {
-  title: "Nayedul Alam",
-  description: "Software Engineer Portfolio",
+  title: "Nayedul Alam — Web Developer & Systems Builder",
+  description:
+    "Portfolio of Nayedul Alam (pasppy) — Computer Science student and Web Developer building production web applications with React, Next.js, and Node.js.",
 };
 
 export default function RootLayout({ children }) {
-
   return (
     <html
       suppressHydrationWarning
-      data-scroll-behavior="smooth"
       lang="en"
-      className={` ${geistSans.variable} ${geistMono.variable} h-full antialiased `}
+      className={`${bricolage.variable} ${geistSans.variable} ${geistMono.variable} h-full`}
     >
-      <body className={` ${poppins.className} `}>
-        <ThemeProvider attribute={"class"} defaultTheme="system" enableSystem>
+      <body className="min-h-full flex flex-col">
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+          <a href="#main-content" className="skip-link visually-hidden">
+            Skip to main content
+          </a>
 
           <Navbar />
 
-          <div className="container grid lg:grid-cols-[250px_1fr] divide-x h-full">
+          <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+            {children}
+          </main>
 
-            <aside className="hidden w-full lg:block pt-8 pr-4 ">
-              <Sidebar />
-            </aside>
-
-            <div className="flex flex-col divide-y pt-20 lg:pt-8">
-
-              <main className="pb-8 lg:pl-16">
-                {children}
-              </main>
-
-              <Footer />
-
-            </div>
-
-          </div>
-
+          <Footer />
         </ThemeProvider>
-
       </body>
-    </html >
+    </html>
   );
 }
