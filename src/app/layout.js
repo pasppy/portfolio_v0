@@ -74,6 +74,9 @@ export const metadata = {
       "max-snippet": -1,
     },
   },
+  verification: {
+    google: "sujeRsnElBeXHxUc9aslKWlohoWbXE7xIwKRpLjTfZQ",
+  },
 };
 
 const currentWork = data.works?.[0];
