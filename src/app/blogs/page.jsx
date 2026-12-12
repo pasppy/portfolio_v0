@@ -2,8 +2,15 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = {
-  title: "Writing | Nayedul Alam",
+  title: "Writing",
   description: "Engineering notes and articles by Nayedul Alam — coming soon.",
+  alternates: {
+    canonical: "/blogs",
+  },
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 export default function BlogsPage() {

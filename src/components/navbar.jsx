@@ -222,8 +222,8 @@ export default function Navbar() {
         aria-hidden={!mobileOpen}
         className={`fixed inset-0 top-16 z-30 md:hidden bg-background/98 backdrop-blur-lg transition-all duration-300 ${
           mobileOpen
-            ? "opacity-100 pointer-events-auto translate-y-0"
-            : "opacity-0 pointer-events-none -translate-y-3"
+            ? "opacity-100 pointer-events-auto translate-y-0 visible"
+            : "opacity-0 pointer-events-none -translate-y-3 invisible"
         }`}
       >
         <nav
